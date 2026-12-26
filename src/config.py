@@ -18,3 +18,13 @@ VEHICLE_WORDS = {
     "scooter", "scooters", "ambulance", "vehicle", "vehicles",
     "bicycle", "bicycles", "bike", "bikes",
 }
+
+# Words that we ask SAM3 to find, and the class that each word belongs to
+SAM3_PROMPTS = {
+    "person": PERSON,
+    "car": VEHICLES,
+    "truck": VEHICLES,
+    "bus": VEHICLES,
+    "motorcycle": VEHICLES,
+    "bicycle": VEHICLES,
+}
