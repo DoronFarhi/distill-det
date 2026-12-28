@@ -23,24 +23,35 @@ CLASS_WORDS = {
 }
 
 # Words that we ask SAM3 to find, and the class that each word belongs to.
-# SAM3 understands meaning, so plural forms ("cars") are not needed.
-# Group words ("people", "crowd") are left out: we want one box per person.
+# We chose them in Notebook 2, by testing the words in TEST_PROMPTS.
 SAM3_PROMPTS = {
     "person": PERSON,
-    "man": PERSON,
-    "woman": PERSON,
-    "child": PERSON,
-    "baby": PERSON,
     "car": MOTOR_VEHICLE,
     "truck": MOTOR_VEHICLE,
     "bus": MOTOR_VEHICLE,
     "van": MOTOR_VEHICLE,
+    "motorcycle": MOTOR_VEHICLE,
+    "bicycle": BICYCLE,
+}
+
+# All the words that we tested on the sample of 100 images
+TEST_PROMPTS = {
+    **SAM3_PROMPTS,
+    "man": PERSON,
+    "woman": PERSON,
+    "child": PERSON,
+    "baby": PERSON,
     "taxi": MOTOR_VEHICLE,
     "jeep": MOTOR_VEHICLE,
     "suv": MOTOR_VEHICLE,
     "ambulance": MOTOR_VEHICLE,
-    "motorcycle": MOTOR_VEHICLE,
     "motorbike": MOTOR_VEHICLE,
-    "bicycle": BICYCLE,
     "bike": BICYCLE,
 }
+
+# We save every box above this score, so we can test higher limits later
+SAVED_SCORE = 0.3
+
+# Hyperparameters, chosen by eye in Notebook 2
+SCORE_LIMIT = 0.5  # Keep a box if its score is at least this value
+IOU_LIMIT = 0.7    # Two boxes above this overlap are the same object
