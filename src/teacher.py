@@ -17,10 +17,14 @@ class Sam3Teacher:
         """Return boxes, classes, prompt words and confidence scores."""
         result = {"bboxes": [], "labels": [], "words": [], "scores": []}
 
+        # Analyzing the image is the slow part, so we do it once for all the words
+        pixels = self.processor(images=image, return_tensors="pt").to(self.device)
+        features = self.model.get_vision_features(pixel_values=pixels["pixel_values"])
+
         # SAM3 searches for one concept at a time, so we ask once per word
         for word, label in SAM3_PROMPTS.items():
-            inputs = self.processor(images=image, text=word, return_tensors="pt")
-            outputs = self.model(**inputs.to(self.device))
+            text = self.processor(text=word, return_tensors="pt").to(self.device)
+            outputs = self.model(vision_embeds=features, **text)
 
             # Keep confident boxes, in pixel coordinates of the original image
             found = self.processor.post_process_object_detection(

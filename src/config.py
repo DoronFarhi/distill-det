@@ -22,12 +22,25 @@ CLASS_WORDS = {
     BICYCLE: {"bicycle", "bicycles", "bike", "bikes"},
 }
 
-# Words that we ask SAM3 to find, and the class that each word belongs to
+# Words that we ask SAM3 to find, and the class that each word belongs to.
+# SAM3 understands meaning, so plural forms ("cars") are not needed.
+# Group words ("people", "crowd") are left out: we want one box per person.
 SAM3_PROMPTS = {
     "person": PERSON,
+    "man": PERSON,
+    "woman": PERSON,
+    "child": PERSON,
+    "baby": PERSON,
     "car": MOTOR_VEHICLE,
     "truck": MOTOR_VEHICLE,
     "bus": MOTOR_VEHICLE,
+    "van": MOTOR_VEHICLE,
+    "taxi": MOTOR_VEHICLE,
+    "jeep": MOTOR_VEHICLE,
+    "suv": MOTOR_VEHICLE,
+    "ambulance": MOTOR_VEHICLE,
     "motorcycle": MOTOR_VEHICLE,
+    "motorbike": MOTOR_VEHICLE,
     "bicycle": BICYCLE,
+    "bike": BICYCLE,
 }
