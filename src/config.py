@@ -54,4 +54,4 @@ SAVED_SCORE = 0.3
 
 # Hyperparameters, chosen by eye in Notebook 2
 SCORE_LIMIT = 0.5  # Keep a box if its score is at least this value
-IOU_LIMIT = 0.7    # Two boxes above this overlap are the same object
+IOU_LIMIT = 0.9    # Two boxes above this overlap are the same object
