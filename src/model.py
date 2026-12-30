@@ -32,11 +32,24 @@ def load_coco_model(version="v1", trainable_layers=3):
     return build(weights=weights, trainable_backbone_layers=trainable_layers)
 
 
+def freeze_batchnorm(model):
+    """Make every BatchNorm layer use the averages that were saved on COCO.
+
+    A batch of 4 images is too small to compute reliable averages. In v1 these
+    layers are already frozen, so this function changes only v2.
+    """
+    for layer in model.modules():
+        if isinstance(layer, torch.nn.BatchNorm2d):
+            layer.eval()                  # Use the saved averages, and do not update them
+            layer.requires_grad_(False)   # Do not train the scale and the shift
+
+
 def build_model(version="v1", trainable_layers=3):
     """Load the COCO model, and replace only the Predictor with a new one."""
     model = load_coco_model(version, trainable_layers)
     inputs = model.roi_heads.box_predictor.cls_score.in_features
     model.roi_heads.box_predictor = FastRCNNPredictor(inputs, len(CLASSES) + 1)
+    freeze_batchnorm(model)
     return model
 
 
