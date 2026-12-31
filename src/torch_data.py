@@ -18,9 +18,13 @@ def to_corners(numbers, width, height):
 
 
 class DetectionDataset(Dataset):
-    """Reads the images and boxes of one split: "train" or "val"."""
+    """Reads the images and boxes of one split: "train" or "val".
 
-    def __init__(self, folder, split):
+    change: a function that changes each image and its boxes, for augmentations.
+    """
+
+    def __init__(self, folder, split, change=None):
+        self.change = change
         self.images = sorted((Path(folder) / "images" / split).glob("*.jpg"))
         self.labels = Path(folder) / "labels" / split
 
@@ -45,7 +49,10 @@ class DetectionDataset(Dataset):
             "labels": torch.tensor(labels, dtype=torch.int64),
             "image_id": index,
         }
-        return to_tensor(image), target
+        image = to_tensor(image)
+        if self.change:
+            image, target = self.change(image, target)
+        return image, target
 
 
 def collate(batch):
