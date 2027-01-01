@@ -1,5 +1,7 @@
+import pandas as pd
 import torch
 from torchmetrics.detection import MeanAveragePrecision
+from torchvision.ops import box_iou
 from tqdm.auto import tqdm
 
 from src.config import CLASSES
@@ -57,3 +59,53 @@ def precision_recall(model, loader, device, score_limit=0.5):
             point = (recall[sure[-1]].item(), precision[sure[-1], column].item())
         curves[CLASSES[number - 1]] = (recall.tolist(), precision[:, column].tolist(), point)
     return curves
+
+
+def mark_correct(prediction, target, iou_limit=0.5):
+    """Is each predicted box correct? Return a list of True and False.
+
+    We start from the highest score. A box is correct if it has the same class
+    and enough overlap with a real box that is still free. Each real box can be
+    used once, so a duplicate is a mistake.
+    """
+    correct = [False] * len(prediction["boxes"])
+    free = [True] * len(target["boxes"])
+    overlap = box_iou(prediction["boxes"], target["boxes"])
+    for i in prediction["scores"].argsort(descending=True).tolist():
+        options = [
+            j for j in range(len(free))
+            if free[j] and target["labels"][j] == prediction["labels"][i] and overlap[i, j] >= iou_limit
+        ]
+        if options:
+            best = max(options, key=lambda j: overlap[i, j])
+            correct[i], free[best] = True, False
+    return correct
+
+
+@torch.inference_mode()
+def score_limits(model, loader, device, limits):
+    """Return the precision, recall and F1 of every class, for every score limit."""
+    model.eval()
+    rows, real = [], dict.fromkeys(CLASSES, 0)
+    for images, targets in tqdm(loader, leave=False):
+        for prediction, target in zip(model([image.to(device) for image in images]), targets):
+            prediction = {name: value.cpu() for name, value in prediction.items()}
+            correct = mark_correct(prediction, target)
+            for number, score, right in zip(
+                prediction["labels"].tolist(), prediction["scores"].tolist(), correct
+            ):
+                rows.append([CLASSES[number - 1], score, right])
+            for number in target["labels"].tolist():
+                real[CLASSES[number - 1]] += 1
+    boxes = pd.DataFrame(rows, columns=["class", "score", "correct"])
+
+    results = []
+    for limit in limits:
+        for name in CLASSES:
+            kept = boxes[(boxes["class"] == name) & (boxes["score"] >= limit)]
+            right = int(kept["correct"].sum())
+            precision = right / len(kept) if len(kept) else 0.0
+            recall = right / real[name] if real[name] else 0.0
+            f1 = 2 * precision * recall / (precision + recall) if right else 0.0
+            results.append([limit, name, precision, recall, f1])
+    return pd.DataFrame(results, columns=["limit", "class", "precision", "recall", "F1"])

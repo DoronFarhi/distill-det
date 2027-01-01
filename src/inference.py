@@ -1,12 +1,18 @@
+import time
+from pathlib import Path
+
+import pandas as pd
 import torch
 from PIL import Image, ImageOps
 from torchvision.models.detection import fasterrcnn_resnet50_fpn_v2
 from torchvision.transforms.functional import to_tensor
+from tqdm.auto import tqdm
 
 from src.config import CLASSES
 from src.visualize import draw_boxes
 
 COLORS = {"Person": "red", "Motor vehicle": "lime", "Bicycle": "cyan"}
+IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
 LONGEST_SIDE = 1333  # Torchvision never uses a longer side than this
 
 
@@ -51,3 +57,38 @@ def draw_objects(image, objects):
         scores = [f"{item['score']:.2f}" for item in found]
         image = draw_boxes(image, boxes, scores, color)
     return image
+
+
+def detect_folder(model, input_dir, output_dir, score_limit=0.5):
+    """Find the objects in every image of a folder.
+
+    Saves each image with its boxes in `output_dir`, and one table, objects.csv,
+    with all the objects. Returns the table.
+    """
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    paths = sorted(path for path in Path(input_dir).iterdir() if path.suffix.lower() in IMAGE_TYPES)
+
+    rows = []
+    for path in tqdm(paths, leave=False):
+        image = load_image(path)
+        objects = detect(model, image, score_limit)
+        # Keep the full name, so a.jpg and a.png do not replace each other
+        draw_objects(image, objects).save(output_dir / f"{path.name}.boxes.jpg")
+        for item in objects:
+            x1, y1, x2, y2 = item["box"]
+            rows.append([path.name, item["class"], item["score"], x1, y1, x2, y2])
+
+    table = pd.DataFrame(rows, columns=["image", "class", "score", "x1", "y1", "x2", "y2"])
+    table.to_csv(output_dir / "objects.csv", index=False)
+    return table
+
+
+def seconds_per_image(model, images, warmup=2):
+    """Measure the average time of `detect`. The first images are only a warm-up."""
+    for image in images[:warmup]:
+        detect(model, image)
+    start = time.perf_counter()
+    for image in images[warmup:]:
+        detect(model, image)
+    return (time.perf_counter() - start) / len(images[warmup:])
